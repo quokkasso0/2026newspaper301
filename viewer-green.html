@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>디지털 문집</title>
+<script>
+// ===== 수정할 곳: 아래 5줄만 바꾸면 됩니다 =====
+const THEME = 'green'; // pink / mix / green
+const PDF_FILE = 'document.pdf'; // 업로드한 PDF 파일명 (확장자 포함)
+const TITLE = '우리들의 기록'; // 화면 상단 큰 제목
+const SUBTITLE = '안성여자고등학교 · 2026'; // 제목 위 작은 문구
+const FOOTER = '함께한 우리의 기록 · 열람 전용'; // 화면 하단 왼쪽 문구
+// ===== 수정할 곳 끝 =====
+document.documentElement.dataset.theme = THEME;
+document.title = TITLE;
+</script>
+<style>
+/* 테마 색상: 직접 색상을 바꾸고 싶다면 이곳의 HEX 값을 수정하세요. */
+:root,[data-theme="pink"]{--ink:#573644;--muted:#946475;--accent:#b84f78;--accent-hover:#96385e;--paper:#fff;--line:#eeb5cb;--bg:#f9e4ec;--header:#fff7fa;--hover:#fbe1eb;--frame:#edacc6;--scroll:#d7a1b6;--shadow:#70405c24;--stage-bg:linear-gradient(145deg,#fce9ef,#f4d6e2)}
+[data-theme="mix"]{--ink:#34315d;--muted:#70678d;--accent:#7361a9;--accent-hover:#57458d;--paper:#fff;--line:#c5bde7;--bg:#eef0fa;--header:#faf8ff;--hover:#ece9ff;--frame:#a5bce4;--scroll:#b6a5d8;--shadow:#42387924;--stage-bg:linear-gradient(135deg,#dce9f8 0%,#fff0df 48%,#e9dff7 100%)}
+[data-theme="green"]{--ink:#2f5040;--muted:#597c68;--accent:#47886a;--accent-hover:#347052;--paper:#fff;--line:#b1d8c1;--bg:#e0f0e5;--header:#f6fcf7;--hover:#ddf1e5;--frame:#a8d1b7;--scroll:#9fc6ad;--shadow:#315c4124;--stage-bg:linear-gradient(145deg,#eaf6ed,#d5e9db)}
+[data-theme="mix"] header{border-image:linear-gradient(90deg,#8cafdf,#efb47d,#b69ade) 1}
+[data-theme="mix"] footer{border-image:linear-gradient(90deg,#8cafdf,#efb47d,#b69ade) 1}
+[data-theme="mix"] .primary{background:linear-gradient(120deg,#607fbd,#8a63b1);border-color:#7361a9}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+body{overscroll-behavior:none}button,input,select{font:inherit}button,select,input{border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);min-height:40px}
+button{cursor:pointer;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:650;white-space:nowrap;touch-action:manipulation}button:hover:not(:disabled){background:var(--hover)}button:disabled,select:disabled,input:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--stage-bg)}
+header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px clamp(12px,3vw,36px);border-bottom:2px solid var(--line);background:var(--header)}
+.brand{min-width:0}.brand small{display:block;color:var(--accent);font-weight:700;letter-spacing:.06em;font-size:12px}.brand h1{margin:4px 0 0;font-size:clamp(18px,3vw,25px);letter-spacing:-.04em}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.toolbar{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--header);border-bottom:1px solid var(--line);z-index:2}
+.group{display:flex;align-items:center;gap:6px}.separator{width:1px;height:27px;background:var(--line)}.square{width:42px;padding:0}.page-input{width:56px;text-align:center;padding:0 5px;appearance:textfield}.page-input::-webkit-inner-spin-button{appearance:none}.count{color:var(--muted);white-space:nowrap;font-size:13px;min-width:40px}.zoom{min-width:100px;padding:0 7px;max-width:132px}.primary{background:var(--accent);border-color:var(--accent);color:white}.primary:hover:not(:disabled){background:var(--accent-hover)}
+#stage{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:contain;scrollbar-color:var(--scroll) transparent}
+#page-area{min-width:100%;min-height:100%;width:max-content;height:max-content;display:flex;align-items:center;justify-content:center;padding:24px;position:relative}
+#book{position:relative;flex:none;display:flex;align-items:center;justify-content:center;perspective:1600px;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#fff;border-radius:5px;box-shadow:0 0 0 2px var(--frame),0 12px 34px var(--shadow)}
+#page{display:block;max-width:none;flex:none;border-radius:4px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.flip-leaf{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;overflow:hidden;background:white;border-radius:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 8px 28px var(--shadow);will-change:transform,opacity}
+.flip-leaf:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0002,transparent 22%,#0001)}
+.flip-leaf.forward{transform-origin:left center;animation:turn-forward 540ms cubic-bezier(.45,.04,.24,1) forwards}
+.flip-leaf.backward{transform-origin:right center;animation:turn-backward 540ms cubic-bezier(.45,.04,.24,1) forwards}
+@keyframes turn-forward{0%{transform:rotateY(0);opacity:1}85%{opacity:1}100%{transform:rotateY(-100deg);opacity:0}}
+@keyframes turn-backward{0%{transform:rotateY(0);opacity:1}85%{opacity:1}100%{transform:rotateY(100deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.flip-leaf.forward,.flip-leaf.backward{animation-duration:1ms}}
+#status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:28px;background:var(--bg);color:var(--muted);gap:9px;z-index:1}
+#status[hidden],canvas[hidden],#retry[hidden]{display:none!important}.spinner{width:30px;height:30px;margin:auto;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}.error .spinner{display:none}@keyframes spin{to{transform:rotate(360deg)}}#status-title{font-weight:700;color:var(--ink)}#status-detail{font-size:13px;white-space:pre-line;max-width:320px;line-height:1.55}
+footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--header);border-top:2px solid var(--line);padding:8px clamp(12px,3vw,36px) max(8px,env(safe-area-inset-bottom));font-size:12px;color:var(--muted);line-height:1.4}
+#note{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);max-width:90vw;width:max-content;padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;box-shadow:0 6px 24px #0002;z-index:5;font-size:13px;pointer-events:none}#note[hidden]{display:none}
+#app.expanded header{display:none}#app.expanded footer{display:none}
+@media(max-width:600px){header{padding:10px 12px}.brand h1{font-size:19px}.brand small{font-size:10px}.full-label{display:none}.toolbar{gap:7px;padding:7px 6px}.group{gap:4px}.square{width:36px}.page-input{width:47px}.zoom{min-width:87px;max-width:104px;font-size:12px}.separator{display:none}button,select,input{min-height:37px}#page-area{padding:10px}footer{font-size:10px;padding:6px 10px max(6px,env(safe-area-inset-bottom))}.hint{display:none}}
+@media print{body{background:white!important}#app,#note{display:none!important}body:after{content:"열람 전용 문서입니다.";display:block;color:#000;padding:30px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div class="brand"><small id="subtitle"></small><h1 id="title"></h1></div>
+<button id="full" type="button" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span class="full-label">전체 화면</span></button>
+</header>
+<nav class="toolbar" aria-label="문집 열람 도구">
+<div class="group">
+<button id="prev" class="square" title="이전 페이지" aria-label="이전 페이지" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+<input id="page-number" class="page-input" type="number" inputmode="numeric" min="1" value="1" aria-label="이동할 페이지 번호" disabled>
+<span id="total" class="count">/ –</span>
+<button id="next" class="square primary" title="다음 페이지" aria-label="다음 페이지" disabled><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
+<span class="separator" aria-hidden="true"></span>
+<div class="group">
+<button id="minus" class="square" title="축소" aria-label="축소" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<select id="zoom" class="zoom" aria-label="확대 비율" disabled>
+<option value="page">쪽 맞춤</option><option value="width">너비 맞춤</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+</select>
+<button id="plus" class="square" title="확대" aria-label="확대" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="exit" type="button" hidden title="전체 화면 종료" aria-label="전체 화면 종료"><svg viewBox="0 0 24 24"><path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/></svg>닫기</button>
+</div>
+</nav>
+<main id="stage" aria-label="학급문집 페이지" tabindex="0">
+<div id="page-area"><div id="book" aria-label="PDF 열람 페이지" hidden><canvas id="page" hidden title="왼쪽은 이전 페이지, 오른쪽은 다음 페이지"></canvas></div></div>
+<div id="status" role="status" aria-live="polite"><div class="spinner"></div><div id="status-title">문집을 불러오는 중…</div><div id="status-detail">파일 용량에 따라 시간이 걸릴 수 있습니다.</div><button id="retry" type="button" hidden>다시 시도</button></div>
+</main>
+<footer><span id="footer-text"></span><span class="hint">좌우 클릭 또는 ← → 키로 이동</span><span id="page-indicator" aria-live="polite"></span></footer>
+</div>
+<div id="note" role="status" hidden></div>
+<script type="module">
+const CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const $ = id => document.getElementById(id);
+const app=$('app'), stage=$('stage'), book=$('book');
+const canvas=$('page');
+$('title').textContent=TITLE;$('subtitle').textContent=SUBTITLE;$('footer-text').textContent=FOOTER;
+const number=$('page-number'), zoom=$('zoom'), prev=$('prev'), next=$('next'), minus=$('minus'), plus=$('plus');
+let pdf=null, page=1, shown=0, currentScale=1, rendering=false, pending=false, task=null, generation=0, resetScroll=true;
+let expanded=false, toastTimer, turn=0, animationTimer;
+function toast(message){$('note').textContent=message;$('note').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('note').hidden=true,2400)}
+function status(title,detail='',error=false){$('status').hidden=false;$('status').classList.toggle('error',error);$('status-title').textContent=title;$('status-detail').textContent=detail;$('retry').hidden=!error}
+function sync(){number.value=page;$('total').textContent='/ '+(pdf?.numPages??'–');number.max=pdf?.numPages??1;number.disabled=!pdf;zoom.disabled=!pdf;prev.disabled=!pdf||page<=1;next.disabled=!pdf||page>=pdf.numPages;minus.disabled=!pdf||currentScale<=.12;plus.disabled=!pdf||currentScale>=4;$('page-indicator').textContent=pdf?page+' / '+pdf.numPages:''}
+function desiredScale(base){const gap=window.matchMedia('(max-width:600px)').matches?20:48;const w=Math.max(80,stage.clientWidth-gap)/base.width;const h=Math.max(80,stage.clientHeight-gap)/base.height;if(zoom.value==='page')return Math.min(w,h);if(zoom.value==='width')return w;return Number(zoom.value)||1}
+function clearFlip(){clearTimeout(animationTimer);for(const el of book.querySelectorAll('.flip-leaf'))el.remove()}
+function queue(reset=false,direction=0){if(!pdf)return;clearFlip();turn=direction;if(reset)resetScroll=true;pending=true;generation++;if(task){try{task.cancel()}catch{}}if(!rendering)void renderLoop()}
+function snapshot(canvas){if(canvas.hidden)return null;const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.style.width=canvas.style.width;copy.style.height=canvas.style.height;copy.getContext('2d',{alpha:false}).drawImage(canvas,0,0);return copy}
+function place(result,n){canvas.width=result.buffer.width;canvas.height=result.buffer.height;canvas.style.width=result.w+'px';canvas.style.height=result.h+'px';canvas.getContext('2d',{alpha:false}).drawImage(result.buffer,0,0);result.buffer.width=0;result.buffer.height=0;canvas.setAttribute('aria-label','문집 '+n+'페이지');canvas.hidden=false}
+function animateFlip(direction,oldLeaf){if(!oldLeaf)return;const flip=document.createElement('div');flip.className='flip-leaf '+(direction>0?'forward':'backward');flip.append(oldLeaf);book.append(flip);animationTimer=setTimeout(clearFlip,580)}
+async function draw(p,scale,id){
+ if(!p)return null;
+ const viewport=p.getViewport({scale});const ratio=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(8000000/(viewport.width*viewport.height)),8192/viewport.width,8192/viewport.height);
+ const buffer=document.createElement('canvas');buffer.width=Math.max(1,Math.floor(viewport.width*ratio));buffer.height=Math.max(1,Math.floor(viewport.height*ratio));
+ if(id!==generation)return null;
+ task=p.render({canvasContext:buffer.getContext('2d',{alpha:false}),viewport,transform:[ratio,0,0,ratio,0,0]});await task.promise;task=null;
+ return {buffer,w:viewport.width,h:viewport.height};
+}
+async function renderLoop(){
+ rendering=true;
+ while(pending){
+  pending=false;const id=generation,target=page,direction=turn;turn=0;
+  try{
+   const p=await pdf.getPage(target);if(id!==generation)continue;
+   const base=p.getViewport({scale:1}),scale=desiredScale(base);
+   const result=await draw(p,scale,id);if(id!==generation)continue;
+   const animate=shown&&direction&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&Math.abs(book.clientWidth-result.w)<6&&Math.abs(book.clientHeight-result.h)<6&&shown+direction===target;
+   const oldLeaf=animate?snapshot(canvas):null;
+   clearFlip();book.style.width=result.w+'px';book.style.height=result.h+'px';place(result,target);
+   shown=target;currentScale=scale;sync();book.hidden=false;$('status').hidden=true;
+   if(resetScroll){stage.scrollTo(0,0);resetScroll=false}
+   if(animate)animateFlip(direction,oldLeaf);
+  }catch(error){task=null;if(error?.name==='RenderingCancelledException'||id!==generation)continue;console.error(error);status('페이지를 표시하지 못했어요.','잠시 후 다시 시도해 주세요.',true)}
+ }
+ rendering=false;
+}
+function go(target,direction=0){if(!pdf)return;const n=Math.max(1,Math.min(pdf.numPages,Math.trunc(Number(target))));if(!Number.isFinite(n)){sync();return}if(n===page){sync();return}page=n;sync();queue(true,direction)}
+function move(direction){if(!pdf)return;const dest=page+direction;if(dest<1||dest>pdf.numPages)return;go(dest,direction)}
+function setScale(value){const v=Math.max(.12,Math.min(4,value));const key=String(Number(v.toFixed(3)));let opt=Array.from(zoom.options).find(o=>o.value===key);if(!opt){for(const old of zoom.querySelectorAll('[data-custom]'))old.remove();opt=new Option(Math.round(v*100)+'%',key);opt.dataset.custom='true';zoom.add(opt)}zoom.value=key;queue()}
+prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+let lastSwipe=0;
+canvas.addEventListener('click',e=>{if(Date.now()-lastSwipe<420)return;const rect=canvas.getBoundingClientRect();move(e.clientX<rect.left+rect.width/2?-1:1)});
+number.addEventListener('change',()=>go(number.value||page));number.addEventListener('keydown',e=>{if(e.key==='Enter'){go(number.value||page);number.blur()}});
+zoom.onchange=()=>queue(true);minus.onclick=()=>setScale(currentScale/1.2);plus.onclick=()=>setScale(currentScale*1.2);
+function setExpanded(value){expanded=value;app.classList.toggle('expanded',value);$('exit').hidden=!value;queue(true)}
+$('full').onclick=async()=>{setExpanded(true);try{if(app.requestFullscreen&&!document.fullscreenElement)await app.requestFullscreen()}catch{}};
+$('exit').onclick=async()=>{if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}}setExpanded(false)};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setExpanded(false)});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&['s','p'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();toast('열람 전용 문서입니다.');return}
+ if(e.key==='Escape'&&expanded&&!document.fullscreenElement){setExpanded(false);return}
+ if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;
+ if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}else if(e.key==='ArrowRight'){e.preventDefault();move(1)}
+},true);
+book.addEventListener('dragstart',e=>e.preventDefault());
+let touch=null;stage.addEventListener('touchstart',e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};else touch=null},{passive:true});
+stage.addEventListener('touchend',e=>{if(!touch||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;if(stage.scrollWidth>stage.clientWidth+5||Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.6)return;lastSwipe=Date.now();move(dx<0?1:-1)},{passive:true});
+stage.addEventListener('touchcancel',()=>touch=null,{passive:true});
+let resizeTimer;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(pdf&&['page','width'].includes(zoom.value))queue()},130)}).observe(stage);
+$('retry').onclick=()=>{if(pdf){status('페이지를 다시 불러오는 중…');queue(true)}else location.reload()};
+async function init(){
+ try{
+  const lib=await import(CDN+'build/pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=CDN+'build/pdf.worker.min.mjs';
+  const load=lib.getDocument({url:new URL(encodeURIComponent(PDF_FILE),location.href).href,cMapUrl:CDN+'cmaps/',cMapPacked:true,standardFontDataUrl:CDN+'standard_fonts/',isEvalSupported:false});
+  load.onProgress=({loaded,total})=>{if(total>0)$('status-detail').textContent='불러오는 중 '+Math.min(100,Math.round(loaded/total*100))+'%';};
+  pdf=await load.promise;sync();queue(true);
+ }catch(error){console.error(error);status('문집을 불러오지 못했어요.','인터넷 연결과 PDF 파일명을 확인해 주세요.\n파일명: '+PDF_FILE+'\nGitHub Pages 배포가 완료되었는지도 확인해 주세요.',true)}
+}
+init();
+</script>
+</body>
+</html>
